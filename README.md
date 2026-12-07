@@ -16,7 +16,7 @@ Use a paired Muse Gadget device to connect **WeChat (iLink)** or **QQ Bot
 - **桥接软件本身不收订阅费。** Muse 账户是否有设备配对资格、是否需要套餐，以平台规则为准。
   服务器费用另计。
 - **安卓配对见 §1b。** README 已有安装 Gadget 应用和在 Muse 确认配对的步骤，
-  但从安卓把配对资料迁到 Linux 服务器的流程尚未验证。
+  原部署记录已验证用指定调试版从三星手机导出，并传到 Linux；其他版本需单独验证。
 
 ```
 Your phone (WeChat / QQ)
@@ -151,50 +151,71 @@ This is the path documented by `muse-client` ([wong2/muse-client](https://github
    mode `0700`), preserving the same layout. Only one device can use an
    identity at a time.
 
-### 1b. Without a Mac: Android + muse-gadget-everywhere (read carefully)
+### 1b. Without a Mac: Android + muse-gadget-everywhere
 
-If you have no Mac, the community project
-`muse-gadget-everywhere` ([hypery11/muse-gadget-everywhere](https://github.com/hypery11/muse-gadget-everywhere), open-source
-Android runtime for Muse gadgets) documents an Android-only pairing
-flow. The following is verified from that project's public
-getting-started guide (version 0.3.0); the extraction step at the end is
-**not verified** — see the warning below.
+This route was used on a Samsung Android phone with the
+[`v0.3.0` universal debug APK](https://github.com/hypery11/muse-gadget-everywhere/releases/tag/v0.3.0).
+The release includes SHA-256 checksums. Use a phone with BLE peripheral
+support for the gadget and a second phone running the signed-in Muse app.
+Use [Google's Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
+on your computer if you install or inspect the debug build through USB.
 
-Verified pairing flow (from the project's public docs):
+1. On the gadget phone, install the debug APK. Open **Home → Pair with
+   Muse**, save your own SDK token, then select **Open setup (10 min)**.
+   Allow the required Bluetooth permissions and note the displayed
+   gadget name. In the reported Samsung setup, setting the Bluetooth
+   device name to match the displayed gadget name helped discovery.
+2. On the second phone, open **Muse → Settings → Devices → Add Device**.
+   Enable developer mode if prompted. Select the gadget, approve pairing,
+   and follow the Wi-Fi prompts. If you intend to move the identity to the
+   server, make sure the Android gadget service is stopped before starting
+   the server sidecar.
+3. Confirm that pairing data was written. In the original deployment, the
+   first check on the Samsung found only the device identity; the device
+   appearing in Muse's list was insufficient. After a successful retry,
+   both the identity and pairing files existed and passed JSON parsing.
+4. The original deployment used Android's USB debugging tools on the
+   user's own phone. ADB's `run-as` worked for the community app's debug
+   build, and `adb exec-out` exported the identity, pairing data and SDK
+   token to a private temporary directory. The files were sent over SSH
+   and the SHA-256 of the archive matched on both sides. The app's public
+   guide provides no export UI. This device and debug build were tested;
+   export on other builds and devices remains unverified.
+5. Install the files in the server's credentials directory (by default
+   `/var/lib/musegadget/`). Set directory mode `0700` and file mode
+   `0600`. Make the dedicated user configured as `User=` in the sidecar
+   service the owner so the client can read credentials and save updates.
+   Use the same paired identity in only one running client. After
+   validation, remove temporary credential copies from both machines and
+   disable USB debugging if you no longer need it.
 
-1. Install the app on an Android 7.0+ device (APK from the project's
-   GitHub Releases, or build from source).
-2. Get an SDK token from the Gadgets console (Settings → SDK tokens) and
-   read the SDK terms.
-3. In the app: Home → **Pair with Muse** → paste the token →
-   **Save SDK token**. The token stays in the app's private storage.
-4. Select **Open setup (10 min)** and allow nearby-device access when
-   asked. Bluetooth must be on, and the hardware must support BLE
-   peripheral mode.
-5. In the Muse phone app: Settings → Devices, enable Developer mode if
-   required, then Add Device and select this device (the app shows both
-   its Muse BLE name and the actual on-air Bluetooth name).
-6. When paired, select **Start service & open controls** and wait for
-   "Connected to your Muse". Ask Muse to show a message on the device to
-   confirm.
+A documented alternative is to pair on a Bluetooth-capable Linux machine
+and transfer the pairing state to a server without Bluetooth. See the
+[Meta Gadget SDK's headless Linux example](https://github.com/facebookincubator/muse-gadget-sdk/blob/main/linux/docs/raspberry-pi-2-headless.md).
+That alternative was not part of this deployment.
 
-> **⚠️ 未验证 — 需自行核对 (unverified, verify it yourself):**
-> The step of getting the pairing credential files **out of** the Android
-> app's private storage and onto your Linux server is **not verified** in
-> this repository. The app keeps the token in private app storage; this
-> project does not document an export procedure, and no export command is
-> provided here. Confirm that the Android release offers a supported export
-> before relying on this route. You can use the macOS flow in §1a to
-> provision the server. Keep credentials out of chats and screenshots.
+### 1c. Verify the connection
 
-Whichever route you use, verify the sidecar can connect before wiring up
-a front-end:
+The original deployment verified the running sidecar and both messaging
+channels separately. See §5 for the service logs and loopback health check.
+Look for `connected=true` and `subscribed=true`.
+
+The repository also includes an optional standalone connection diagnostic.
+Run it as the sidecar user while the service is stopped, to avoid two
+clients using the same identity:
 
 ```sh
 cd muse-sidecar
 bun install
-bun test-connect.ts   # diagnostic: loads credentials, connects, prints OK
+bun test-connect.ts
 ```
+
+Expected from the script source: a zero exit status, the credentials
+directory and field names, then `connected OK, vm id:` and `CLOSED-OK`.
+This script was not run separately in the original deployment. Its output
+includes a VM identifier; redact that if you share diagnostics. The
+service health check and an actual message round trip verify the
+subscription and delivery.
 
 ---
 
