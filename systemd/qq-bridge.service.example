@@ -1,0 +1,17 @@
+[Unit]
+Description=QQ Bot bridge for Muse (QQ official API v2, single channel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+Group=<user>
+WorkingDirectory=/home/<user>/muse-bridge/qq-bridge
+ExecStart=/home/<user>/.bun/bin/bun index.ts
+Restart=always
+RestartSec=5
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

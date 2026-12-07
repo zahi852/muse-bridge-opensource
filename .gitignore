@@ -1,0 +1,22 @@
+# Runtime secrets and queues — never commit these.
+.env
+*.env
+ilink-session-data.json
+peer.json
+state.json
+*.log
+*.bak
+*.bak.*
+*.tmp
+outbox/
+inbox/
+sent/
+failed/
+processed/
+media/
+node_modules/
+__pycache__/
+*.pyc
+
+# NOTE: Muse pairing credentials live OUTSIDE this repo (default
+# /var/lib/musegadget/ on Linux). Never copy them into the project tree.

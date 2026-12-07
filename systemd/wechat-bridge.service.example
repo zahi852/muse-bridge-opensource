@@ -1,0 +1,16 @@
+[Unit]
+Description=WeChat iLink bridge for Muse (file-queue relay)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+WorkingDirectory=/home/<user>/muse-bridge/wechat-bridge
+Environment=ILINK_DATA_DIR=/home/<user>/muse-bridge/wechat-bridge
+ExecStart=/usr/bin/python3 /home/<user>/muse-bridge/wechat-bridge/bridge.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+[Unit]
+Description=Muse sidecar: bridge front-end to Muse main session (single channel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+Group=<user>
+WorkingDirectory=/home/<user>/muse-bridge/muse-sidecar
+# Optional: extra environment file (e.g. a backup SDK token). The primary
+# pairing credentials come from the credentials directory (see README);
+# this file is NOT required for the sidecar to start.
+# EnvironmentFile=/home/<user>/muse-bridge/muse-sidecar.env
+# Single channel: set CHANNEL_LABEL to the front-end name shown to the main
+# session ("微信" for WeChat, "QQ" for QQ Bot) and OUTBOX_DIR to that
+# front-end's outbox directory.
+Environment=CHANNEL_LABEL=QQ
+Environment=OUTBOX_DIR=/home/<user>/muse-bridge/qq-bridge/outbox
+ExecStart=/home/<user>/.bun/bin/bun index.ts
+Restart=always
+RestartSec=5
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
